@@ -1,0 +1,19 @@
+name: Test install
+on: [push, workflow_dispatch]
+jobs:
+  install:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install from this tap
+        run: |
+          mkdir -p "$(brew --repository)/Library/Taps/jachymri"
+          ln -s "$GITHUB_WORKSPACE" "$(brew --repository)/Library/Taps/jachymri/homebrew-tap"
+          brew install --cask jachymri/tap/code-preview
+      - name: Check the app
+        run: |
+          ls "/Applications/Code Preview.app/Contents/PlugIns/QuickLookPreview.appex"
+          xattr -p com.apple.quarantine "/Applications/Code Preview.app" && exit 1 || echo "no quarantine flag"
+          codesign --verify --deep "/Applications/Code Preview.app" && echo "signature ok"
+      - name: Uninstall
+        run: brew uninstall --cask code-preview
